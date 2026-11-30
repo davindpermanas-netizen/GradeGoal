@@ -59,11 +59,18 @@ async function tambahKomponen(
   console.log("\n========== TAMBAH KOMPONEN PENILAIAN ==========");
 
   // Meminta nama komponen baru
-  let nama = "";
-  while (nama.trim() === "") {
-    nama = await rl.question("Nama komponen baru: ");
-    if (nama.trim() === "") {
+     let nama = "";
+  while (true) {
+    nama = (await rl.question("Nama komponen baru: ")).trim();
+    const sudahAda = data.some(
+      (item) => item.nama.toLowerCase() === nama.toLowerCase(),
+    );
+    if (nama === "") {
       console.log("Nama komponen tidak boleh kosong.");
+    } else if (sudahAda) {
+      console.log("Nama komponen sudah digunakan.");
+    } else {
+      break;
     }
   }
 
