@@ -12,9 +12,6 @@
 
 | Anggota | Branch | Tanggung Jawab |
 |---|---|---|
-| Davind Permana Syahroni | `feature/create-data` | Mengembangkan fitur penambahan data (Create), termasuk input data, validasi, dan penyimpanan data baru. |
-| Davind Permana Syahroni | `feature/update-data` | Mengembangkan fitur perubahan data (Update), termasuk pencarian data berdasarkan ID, penampilan data lama, validasi, dan pembaruan data. |
-| Larissa Nerys Egafatika | `feature/read-data` | Mengembangkan fitur pembacaan data (Read), meliputi penampilan seluruh data dan detail data berdasarkan ID. |
-| Larissa Nerys Egafatika | `feature/search-data` | Mengembangkan fitur pencarian data (Search) berdasarkan kata kunci dan filter tertentu. |
-| Ahmad Daffa Nadindra | `feature/delete-data` | Mengembangkan fitur penghapusan data (Delete), termasuk pencarian data berdasarkan ID dan konfirmasi penghapusan. |
-| Ahmad Daffa Nadindra | `feature/main-menu` | Mengembangkan menu utama sebagai navigasi sistem serta mengintegrasikan fitur pengelolaan komponen penilaian, pencarian, dan perhitungan target nilai. |
+| Davind Permana Syahroni | `Davind_Create&Update` | Mengembangkan fitur penambahan data (Create) dan perubahan data (Update), termasuk input data, pencarian berdasarkan ID, validasi, serta penyimpanan dan pembaruan data komponen penilaian. |
+| Larissa Nerys Egafatika | `Larissa_Read&Search` | Mengembangkan fitur pembacaan data (Read) dan pencarian data (Search), meliputi penampilan seluruh data, detail komponen berdasarkan ID, serta pencarian berdasarkan kata kunci dan filter tertentu. |
+| Ahmad Daffa Nadindra | `Daffa_Delete&MainMenu` | Mengembangkan fitur penghapusan data (Delete) dan menu utama (Main Menu), termasuk pencarian data berdasarkan ID, konfirmasi penghapusan, navigasi sistem, serta integrasi fitur pengelolaan komponen penilaian dan perhitungan target nilai. |
