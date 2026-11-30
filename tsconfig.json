@@ -15,4 +15,4 @@
     "declarationMap": true
   },
   "include": ["src/GradeGoal.ts"]
-}
+} 
