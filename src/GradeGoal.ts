@@ -1,48 +1,200 @@
-import {createInterface, type Interface} from "node:readline/promises";
-import {stdin as input, stdout as output} from "node:process";
+import { createInterface, type Interface } from "node:readline/promises";
+import { stdin as input, stdout as output } from "node:process";
 
-// Menentukan struktur data setiap komponen penilaian
+// Struktur data setiap komponen penilaian
 interface KomponenNilai {
+  id: string;
   nama: string;
   bobot: number;
   nilai: number | null;
 }
 
-// Menampilkan menu utama sampai pengguna memilih keluar
-async function menuUtama(rl: Interface): Promise<void> {
-  let berjalan = true;
+// Membuat koneksi input dan output terminal
+const rl: Interface = createInterface({ input, output });
 
+// Menyimpan seluruh komponen penilaian
+const komponen: KomponenNilai[] = [];
+
+// Menyimpan target nilai akhir
+let targetInput = 0;
+
+// Mengelola nomor ID secara otomatis
+let nomorId = 1;
+
+// Menghitung total bobot seluruh komponen
+function hitungTotalBobot(data: KomponenNilai[]): number {
+  return data.reduce((total, item) => total + item.bobot, 0);
+}
+
+// Meminta target nilai dan memvalidasi input
+async function inputTarget(rl: Interface): Promise<number> {
+  while (true) {
+    const jawaban = (
+      await rl.question("Masukkan target nilai akhir (0-100): ")
+    ).trim();
+    const target = Number(jawaban);
+    if (
+      jawaban !== "" &&
+      Number.isFinite(target) &&
+      target >= 0 &&
+      target <= 100
+    ) {
+      return target;
+    }
+    console.log("Input tidak valid. Masukkan angka 0-100.\n");
+  }
+}
+
+async function tambahKomponen(
+  rl: Interface,
+  data: KomponenNilai[],
+): Promise<void> {
+  
+  // Memeriksa jumlah maksimal komponen
+  if (data.length >= 20) {
+    console.log("\nJumlah komponen sudah mencapai batas maksimal (20).");
+    return;
+  }
+
+  console.log("\n========== TAMBAH KOMPONEN PENILAIAN ==========");
+
+  // Meminta nama komponen baru
+  let nama = "";
+  while (nama.trim() === "") {
+    nama = await rl.question("Nama komponen baru: ");
+    if (nama.trim() === "") {
+      console.log("Nama komponen tidak boleh kosong.");
+    }
+  }
+
+  // Menampilkan daftar komponen yang tersedia
+  console.log("\nDaftar komponen:");
+  for (const item of data) {
+    console.log(`${item.id}. ${item.nama} (Bobot: ${item.bobot}%)`);
+  }
+
+  // Memilih komponen yang bobotnya akan dikurangi
+  let komponenDipilih: KomponenNilai | undefined;
+  while (!komponenDipilih) {
+    const idDipilih = (
+      await rl.question("\nPilih ID komponen yang bobotnya dikurangi: ")
+    )
+      .trim()
+      .toUpperCase();
+    komponenDipilih = data.find((item) => item.id === idDipilih);
+    if (!komponenDipilih) {
+      console.log("ID tidak ditemukan. Silakan pilih kembali.");
+    }
+  }
+
+  // Meminta jumlah bobot yang akan dialihkan
+  let bobot = 0;
+  while (true) {
+    const inputBobot = (await rl.question("Bobot yang dialihkan (%): ")).trim();
+    const nilaiBobot = Number(inputBobot);
+    if (
+      inputBobot === "" ||
+      !Number.isFinite(nilaiBobot) ||
+      nilaiBobot <= 0 ||
+      nilaiBobot >= komponenDipilih.bobot
+    ) {
+      console.log(
+        `Bobot harus lebih dari 0 dan kurang dari ${komponenDipilih.bobot}%.`,
+      );
+      continue;
+    }
+    bobot = nilaiBobot;
+    break;
+  }
+
+  // Meminta nilai komponen baru
+  let nilai: number | null = null;
+  while (true) {
+    const inputNilai = (
+      await rl.question("Nilai (0-100, kosongkan jika belum dinilai): ")
+    ).trim();
+    if (inputNilai === "") {
+      nilai = null;
+      break;
+    }
+    const nilaiInput = Number(inputNilai);
+    if (Number.isFinite(nilaiInput) && nilaiInput >= 0 && nilaiInput <= 100) {
+      nilai = nilaiInput;
+      break;
+    }
+    console.log("Nilai harus berupa angka 0-100 atau dikosongkan.");
+  }
+
+  // Mengurangi bobot komponen lama
+  komponenDipilih.bobot -= bobot;
+
+  // Membuat ID dan data komponen baru secara otomatis
+  const dataBaru: KomponenNilai = {
+    id: `GG${nomorId}`,
+    nama: nama.trim(),
+    bobot,
+    nilai,
+  };
+
+  // Menyimpan komponen baru ke dalam array
+  data.push(dataBaru);
+
+  // Menambah nomor ID untuk komponen berikutnya
+  nomorId++;
+
+  // Menampilkan informasi komponen yang berhasil ditambahkan
+  console.log("\nKomponen berhasil ditambahkan!");
+  console.log(`ID Komponen : ${dataBaru.id}`);
+  console.log(`Nama        : ${dataBaru.nama}`);
+  console.log(`Bobot       : ${dataBaru.bobot}%`);
+  console.log(`Nilai       : ${dataBaru.nilai ?? "Belum dinilai"}`);
+  console.log(`Bobot baru ${komponenDipilih.nama}: ${komponenDipilih.bobot}%`);
+  console.log(`Total bobot saat ini: ${hitungTotalBobot(data).toFixed(2)}%`);
+}
+
+async function menuUtama(rl: Interface, data: KomponenNilai[]): Promise<void> {
+  let berjalan = true;
   while (berjalan) {
     console.log("\n=============== MENU UTAMA ===============");
     console.log("1. Tambah Komponen Penilaian");
-    console.log("2. Tampilkan Data dan Hasil Perhitungan");
+    console.log("2. Lihat Data dan Hasil Perhitungan");
     console.log("3. Perbarui Komponen Penilaian");
     console.log("4. Hapus Komponen Penilaian");
     console.log("5. Cari Komponen Penilaian");
     console.log("6. Keluar");
-
     const pilihan = (await rl.question("Pilih menu (1-6): ")).trim();
-
     switch (pilihan) {
+      // Menu 1: Create
       case "1":
-        console.log("Fitur Tambah Komponen Penilaian belum tersedia");
+        await tambahKomponen(rl, data);
         break;
+
+      // Menu 2: Read
       case "2":
-        console.log("Fitur Tampilkan Data dan Hasil Perhitungan belum tersedia");
+        console.log("Fitur Lihat Data dan Hasil Perhitungan belum tersedia.");
         break;
+
+      // Menu 3: Update
       case "3":
-        console.log("Fitur Perbarui Komponen Penilaian belum tersedia");
+        console.log("Fitur Perbarui Komponen Penilaian belum tersedia.");
         break;
+
+      // Menu 4: Delete
       case "4":
-        console.log("Fitur Hapus Komponen Penilaian belum tersedia");
+        console.log("Fitur Hapus Komponen Penilaian belum tersedia.");
         break;
+
+      // Menu 5: Search
       case "5":
-        console.log("Fitur Cari Komponen Penilaian belum tersedia");
+        console.log("Fitur Cari Komponen Penilaian belum tersedia.");
         break;
+
+      // Menu 6: Exit
       case "6":
-        console.log("Terima kasih sudah menggunakan GradeGoal!");
+        console.log("Terima kasih sudah menggunakan GradeGoal ^_^");
         berjalan = false;
         break;
+
       default:
         console.log("Pilihan tidak valid. Masukkan angka 1-6.");
         break;
@@ -50,10 +202,7 @@ async function menuUtama(rl: Interface): Promise<void> {
   }
 }
 
-// Menjalankan program utama GradeGoal
 async function main(): Promise<void> {
-  const rl = createInterface({ input, output });
-
   try {
     // Menampilkan judul dan petunjuk program
     console.log("\n================================================");
@@ -62,266 +211,99 @@ async function main(): Promise<void> {
     console.log("================================================\n");
     console.log("- Total bobot seluruh komponen harus 100%.");
     console.log("- Kosongkan nilai jika komponen belum dinilai.\n");
-
-    const komponen: KomponenNilai[] = [];
     let totalBobot = 0;
-    let kontribusiNilai = 0;
-    let bobotTersisa = 0;
-    let jumlahBelumDinilai = 0;
     let dataValid = false;
-    let inputTarget = "";
-    let targetInput = 0;
-    let targetValid = false;
 
     // Mengulang input sampai seluruh data valid
     while (true) {
+      // Mengosongkan data jika input sebelumnya tidak valid
       komponen.length = 0;
       totalBobot = 0;
-      kontribusiNilai = 0;
-      bobotTersisa = 0;
-      jumlahBelumDinilai = 0;
-
-      // Meminta jumlah komponen penilaian
-      const inputJumlah = Number(
-        await rl.question("Jumlah komponen penilaian (1-20): ")
-      );
-
-      // Memvalidasi jumlah komponen dengan operator modulus
-      const jumlahValid =
-        Number.isFinite(inputJumlah) &&
-        inputJumlah % 1 === 0 &&
-        inputJumlah >= 1 &&
-        inputJumlah <= 20;
-      const jumlahKomponen = inputJumlah;
-
-      if (!jumlahValid) {
-        console.log("Jumlah komponen tidak valid. Silakan ulangi.\n");
-        continue;
-      }
       dataValid = true;
 
-      // Memasukkan nama, bobot, dan nilai setiap komponen
+      // Meminta jumlah komponen penilaian
+      const inputJumlah = (
+        await rl.question("Jumlah komponen penilaian (1-20): ")
+      ).trim();
+      const jumlahKomponen = Number(inputJumlah);
+
+      // Memvalidasi jumlah komponen
+      const jumlahValid =
+        inputJumlah !== "" &&
+        Number.isFinite(jumlahKomponen) &&
+        Number.isInteger(jumlahKomponen) &&
+        jumlahKomponen >= 1 &&
+        jumlahKomponen <= 20;
+      if (!jumlahValid) {
+        console.log("Jumlah komponen tidak valid. Masukkan angka 1-20.\n");
+        continue;
+      }
+
+      // Memasukkan data setiap komponen penilaian
       for (let i = 0; i < jumlahKomponen; i++) {
         console.log(`\n--- Komponen ${i + 1} ---`);
-        const nama = (
-          await rl.question("Nama komponen penilaian: ")
-        ).trim();
-        const bobot = Number(
-          await rl.question("Bobot komponen (%): ")
-        );
+        const nama = (await rl.question("Nama komponen penilaian: ")).trim();
+        const inputBobot = (await rl.question("Bobot komponen (%): ")).trim();
+        const bobot = Number(inputBobot);
         const inputNilai = (
-          await rl.question(
-            "Nilai (0-100, kosongkan jika belum dinilai): "
-          )
+          await rl.question("Nilai (0-100, kosongkan jika belum dinilai): ")
         ).trim();
 
         // Mengubah input kosong menjadi null
         const nilai: number | null =
           inputNilai === "" ? null : Number(inputNilai);
 
-        // Memeriksa data menggunakan operator perbandingan dan logika
+        // Memeriksa validitas setiap komponen
         const komponenValid =
           nama.length > 0 &&
+          inputBobot !== "" &&
           Number.isFinite(bobot) &&
           bobot > 0 &&
           bobot <= 100 &&
-          (
-            nilai === null ||
-            (
-              Number.isFinite(nilai) &&
-              nilai >= 0 &&
-              nilai <= 100
-            )
-          );
-
-        // Menyimpan status validitas seluruh komponen
+          (nilai === null ||
+            (Number.isFinite(nilai) && nilai >= 0 && nilai <= 100));
         dataValid = dataValid && komponenValid;
 
-        // Menyimpan komponen dan menghitung bobotnya
-        komponen.push({ nama, bobot, nilai });
+        // Menyimpan komponen dengan ID otomatis
+        komponen.push({
+          id: `GG${i + 1}`,
+          nama,
+          bobot,
+          nilai,
+        });
+
+        // Menghitung total bobot
         totalBobot += bobot;
-
-        // Memisahkan nilai yang sudah ada dan yang belum dinilai
-        bobotTersisa += nilai === null ? bobot : 0;
-        jumlahBelumDinilai += nilai === null ? 1 : 0;
-        kontribusiNilai +=
-          nilai === null ? 0 : nilai * (bobot / 100);
       }
 
-      // Meminta target nilai akhir dan memeriksa rentangnya
-      inputTarget = (
-        await rl.question("\nTarget nilai akhir (0-100): ")
-      ).trim();
-      targetInput = Number(inputTarget);
-      targetValid =
-        inputTarget !== "" &&
-        Number.isFinite(targetInput) &&
-        targetInput >= 0 &&
-        targetInput <= 100;
+      // Meminta target nilai akhir
+      targetInput = await inputTarget(rl);
 
-      if (dataValid && targetValid && Math.abs(totalBobot - 100) < 0.000001) {
+      // Memeriksa apakah total bobot tepat 100%
+      const bobotValid = Math.abs(totalBobot - 100) < 0.000001;
+
+      // Melanjutkan jika seluruh data sudah valid
+      if (dataValid && bobotValid) {
+        nomorId = jumlahKomponen + 1;
         break;
       }
-      console.log("\nData tidak valid. Periksa nama, bobot (total 100%), nilai, dan target, lalu ulangi.\n");
-    }
-
-    // Menyiapkan variabel hasil perhitungan
-    let nilaiDibutuhkan = Number.NaN;
-    let statusTarget = "BELUM DIPROSES";
-    let kategori = "BELUM DIPROSES";
-
-    // IF 1 / Nested tingkat 1: memeriksa validitas data
-    if (dataValid) {
-      // IF 2 / Nested tingkat 2: memeriksa total bobot
-      if (Math.abs(totalBobot - 100) < 0.000001) {
-        // IF 3 / Nested tingkat 3: memeriksa target dan komponen tersisa
-        if (
-          targetValid &&
-          jumlahBelumDinilai > 0 &&
-          bobotTersisa > 0
-        ) {
-          // Menghitung rata-rata nilai yang dibutuhkan
-          nilaiDibutuhkan =
-            (targetInput - kontribusiNilai) /
-            (bobotTersisa / 100);
-          // Menentukan status target menggunakan ekspresi kondisional
-          statusTarget =
-            nilaiDibutuhkan <= 0
-              ? "TARGET SUDAH TERCAPAI"
-              : nilaiDibutuhkan <= 100
-                ? "TARGET DAPAT DICAPAI"
-                : "TARGET TIDAK DAPAT DICAPAI";
-          // Menentukan kategori rekomendasi tanpa menambah rantai if
-          kategori =
-            statusTarget === "TARGET SUDAH TERCAPAI"
-              ? "TERCAPAI"
-              : nilaiDibutuhkan <= 50
-                ? "RENDAH"
-                : nilaiDibutuhkan <= 75
-                  ? "SEDANG"
-                  : nilaiDibutuhkan <= 100
-                    ? "TINGGI"
-                    : "MUSTAHIL";
-        } else {
-          // Memberikan status jika target atau komponen tersisa tidak sesuai
-          statusTarget = !targetValid
-            ? "TARGET TIDAK VALID"
-            : "TIDAK ADA KOMPONEN TERSISA";
-        }
-      } else {
-        // Memberikan status jika total bobot bukan 100%
-        statusTarget = "TOTAL BOBOT TIDAK VALID";
-      }
-    } else {
-      // Memberikan status jika data komponen tidak valid
-      statusTarget = "DATA TIDAK VALID";
-    }
-
-    // SWITCH 1: menentukan rekomendasi belajar berdasarkan kategori
-    let rekomendasi = "";
-    switch (kategori) {
-      case "TERCAPAI":
-        rekomendasi =
-          "Pertahankan usaha, evaluasi hasil belajar, dan terus tingkatkan kemampuanmu.";
-        break;
-      case "RENDAH":
-        rekomendasi =
-          "Peluang mencapai target cukup besar! Tetap konsisten, pahami materi, dan pertahankan cara belajar yang efektif.";
-        break;
-      case "SEDANG":
-        rekomendasi =
-          "Kamu perlu meningkatkan persiapan! Buat jadwal belajar, prioritaskan materi yang belum dikuasai, dan evaluasi kemajuanmu.";
-        break;
-      case "TINGGI":
-        rekomendasi =
-          "Target membutuhkan usaha lebih! Atur waktu dengan baik, perbanyak latihan, dan minta bantuan jika ada materi yang sulit.";
-        break;
-      case "MUSTAHIL":
-        rekomendasi =
-          "Target tidak dapat dicapai dengan batas nilai maksimum 100.";
-        break;
-      default:
-        rekomendasi = "Periksa kembali data dan status perhitungan.";
-        break;
-    }
-
-    // Switch 2: menjelaskan status hasil perhitungan
-    let keterangan = "";
-    switch (statusTarget) {
-      case "TARGET SUDAH TERCAPAI":
-        keterangan =
-          "Selamat! Kontribusi nilai saat ini sudah memenuhi target.";
-        break;
-      case "TARGET DAPAT DICAPAI":
-        keterangan =
-          "Target dapat dicapai jika rata-rata nilai komponen tersisa mencukupi.";
-        break;
-      case "TARGET TIDAK DAPAT DICAPAI":
-        keterangan =
-          "Nilai yang dibutuhkan melebihi batas maksimum 100.";
-        break;
-      case "TARGET TIDAK VALID":
-        keterangan =
-          "Masukkan target nilai antara 0 sampai 100.";
-        break;
-      case "TIDAK ADA KOMPONEN TERSISA":
-        keterangan =
-          "Sisakan minimal satu komponen yang belum dinilai.";
-        break;
-      case "TOTAL BOBOT TIDAK VALID":
-        keterangan =
-          "Total bobot semua komponen harus tepat 100%.";
-        break;
-      case "DATA TIDAK VALID":
-        keterangan =
-          "Periksa nama, bobot, nilai, dan jumlah komponen.";
-        break;
-      default:
-        keterangan = "Hasil belum dapat dihitung.";
-        break;
-    }
-
-    // Menampilkan daftar komponen penilaian
-    console.log("\n================================================");
-    console.log("               HASIL GRADE GOAL");
-    console.log("================================================");
-    console.log("\nDaftar komponen:");
-    for (const item of komponen) {
-      const nilaiTeks =
-        item.nilai === null
-          ? "Belum dinilai"
-          : item.nilai.toFixed(2);
       console.log(
-        `- ${item.nama}: bobot ${item.bobot}%, nilai ${nilaiTeks}`
+        "\nData tidak valid. Periksa kembali nama, bobot, nilai, dan total bobot harus 100%.\n",
       );
     }
 
-    // Menampilkan ringkasan perhitungan dan rekomendasi
-    console.log(`\nTotal bobot: ${totalBobot.toFixed(2)}%`);
-    console.log(`Kontribusi nilai saat ini: ${kontribusiNilai.toFixed(2)}`);
-    console.log(`Target nilai akhir: ${inputTarget || "Belum diisi"}`);
-    console.log(`Bobot tersisa: ${bobotTersisa.toFixed(2)}%`);
-    console.log(`Komponen belum dinilai: ${jumlahBelumDinilai}`);
-    console.log(
-      `Rata-rata nilai yang dibutuhkan: ${
-        Number.isFinite(nilaiDibutuhkan)
-          ? Math.round(Math.max(0, nilaiDibutuhkan) * 100) / 100
-          : "Tidak dapat dihitung"
-      }`
-    );
-    console.log(`Status: ${statusTarget}`);
-    console.log(`Keterangan: ${keterangan}`);
-    console.log(`Rekomendasi: ${rekomendasi}\n`);
+    // Menampilkan pemberitahuan jika data berhasil disimpan
+    console.log("\nData komponen penilaian berhasil disimpan.");
+    console.log("Silakan gunakan menu utama untuk mengelola data.");
 
-    await rl.question("Tekan Enter untuk menuju menu utama...");
-    await menuUtama(rl);
+    // Berpindah ke menu utama
+    await menuUtama(rl, komponen);
   } finally {
     // Menutup terminal input setelah program selesai
     rl.close();
   }
 }
 
-// Menjalankan program dan menangani kesalahan yang tidak terduga
 main().catch((error: unknown) => {
   console.error("Terjadi kesalahan:", error);
 });
