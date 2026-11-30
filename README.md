@@ -1,17 +1,4 @@
-# GradeGoal – Academic Grade Target Simulator
-
-## Deskripsi
-
-GradeGoal merupakan aplikasi console berbasis TypeScript yang dirancang untuk membantu mahasiswa mengelola komponen penilaian mata kuliah, menghitung kontribusi nilai, serta memperkirakan nilai yang dibutuhkan untuk mencapai target nilai akhir.
-
-Project ini dikembangkan dari project UTS GradeGoal dengan penambahan fitur pengelolaan data dan penerapan materi Pemrograman Dasar.
-
-## Tujuan
-
-- Mengelola komponen penilaian mata kuliah.
-- Menghitung kontribusi nilai.
-- Simulasi pencapaian target nilai akhir.
-- Menerapkan konsep pemrograman TypeScript.
+# GradeGoal: Sistem Pengelolaan dan Perhitungan Target Nilai Akademik
 
 ## Anggota Kelompok
 
@@ -39,4 +26,11 @@ Project ini dikembangkan dari project UTS GradeGoal dengan penambahan fitur peng
 
 ## Status Project
 
-Progress 1 – Setup Repository, Analisis Awal, dan Draft Laporan.
+| Anggota | Branch | Tanggung Jawab |
+|---|---|---|
+| Davind Permana Syahroni | `feature/create-data` | Mengembangkan fitur penambahan data (Create), termasuk input data, validasi, dan penyimpanan data baru. |
+| Davind Permana Syahroni | `feature/update-data` | Mengembangkan fitur perubahan data (Update), termasuk pencarian data berdasarkan ID, penampilan data lama, validasi, dan pembaruan data. |
+| Larissa Nerys Egafatika | `feature/read-data` | Mengembangkan fitur pembacaan data (Read), meliputi penampilan seluruh data dan detail data berdasarkan ID. |
+| Larissa Nerys Egafatika | `feature/search-data` | Mengembangkan fitur pencarian data (Search) berdasarkan kata kunci dan filter tertentu. |
+| Ahmad Daffa Nadindra | `feature/delete-data` | Mengembangkan fitur penghapusan data (Delete), termasuk pencarian data berdasarkan ID dan konfirmasi penghapusan. |
+| Ahmad Daffa Nadindra | `feature/main-menu` | Mengembangkan menu utama sebagai navigasi sistem serta mengintegrasikan fitur pengelolaan komponen penilaian, pencarian, dan perhitungan target nilai. |
