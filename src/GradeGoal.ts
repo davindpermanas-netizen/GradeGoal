@@ -1,5 +1,5 @@
-import { createInterface, type Interface } from "node:readline/promises";
-import { stdin as input, stdout as output } from "node:process";
+import {createInterface, type Interface} from "node:readline/promises";
+import {stdin as input, stdout as output} from "node:process";
 
 // Menentukan struktur data setiap komponen penilaian
 interface KomponenNilai {
@@ -14,33 +14,33 @@ async function menuUtama(rl: Interface): Promise<void> {
 
   while (berjalan) {
     console.log("\n=============== MENU UTAMA ===============");
-    console.log("1. Create Data");
-    console.log("2. Read Data");
-    console.log("3. Update Data");
-    console.log("4. Delete Data");
-    console.log("5. Search Data");
+    console.log("1. Tambah Komponen Penilaian");
+    console.log("2. Tampilkan Data dan Hasil Perhitungan");
+    console.log("3. Perbarui Komponen Penilaian");
+    console.log("4. Hapus Komponen Penilaian");
+    console.log("5. Cari Komponen Penilaian");
     console.log("6. Keluar");
 
     const pilihan = (await rl.question("Pilih menu (1-6): ")).trim();
 
     switch (pilihan) {
       case "1":
-        console.log("Fitur Create belum tersedia.");
+        console.log("Fitur Tambah Komponen Penilaian belum tersedia");
         break;
       case "2":
-        console.log("Fitur Read belum tersedia.");
+        console.log("Fitur Tampilkan Data dan Hasil Perhitungan belum tersedia");
         break;
       case "3":
-        console.log("Fitur Update belum tersedia.");
+        console.log("Fitur Perbarui Komponen Penilaian belum tersedia");
         break;
       case "4":
-        console.log("Fitur Delete belum tersedia.");
+        console.log("Fitur Hapus Komponen Penilaian belum tersedia");
         break;
       case "5":
-        console.log("Fitur Search belum tersedia.");
+        console.log("Fitur Cari Komponen Penilaian belum tersedia");
         break;
       case "6":
-        console.log("Terima kasih sudah menggunakan GradeGoal.");
+        console.log("Terima kasih sudah menggunakan GradeGoal!");
         berjalan = false;
         break;
       default:
@@ -58,7 +58,7 @@ async function main(): Promise<void> {
     // Menampilkan judul dan petunjuk program
     console.log("\n================================================");
     console.log("                  GRADE GOAL");
-    console.log("        Simulator Target Nilai Akademik");
+    console.log("        Sistem Target Nilai Akademik");
     console.log("================================================\n");
     console.log("- Total bobot seluruh komponen harus 100%.");
     console.log("- Kosongkan nilai jika komponen belum dinilai.\n");
