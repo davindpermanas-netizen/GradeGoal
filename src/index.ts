@@ -277,7 +277,63 @@ function lihatData(data: KomponenNilai[]): void {
   // Menunggu pengguna menekan Enter untuk kembali ke menu utama
   readlineSync.question("\nTekan Enter untuk kembali ke menu utama...");
 }
+// Menu 4 (Delete): menghapus komponen berdasarkan ID dengan konfirmasi Y/N
+function hapusKomponen(data: KomponenNilai[]): void {
+  console.log("\n========== HAPUS KOMPONEN PENILAIAN ==========");
+  
+  // Kasus tepi: data masih kosong
+  if (data.length === 0) {
+    console.log("Data komponen kosong. Tidak ada yang dapat dihapus.");
+    return;
+  }
 
+  // Menampilkan daftar komponen yang tersedia
+  console.log("\nDaftar komponen:");
+  for (const item of data) {
+    console.log(item.id + ". " + item.nama + " (Bobot: " + item.bobot + "%)");
+  }
+
+  // Meminta ID komponen yang ingin dihapus
+  const idDihapus = readlineSync
+    .question("\nMasukkan ID komponen yang ingin dihapus: ")
+    .trim()
+    .toUpperCase();
+
+  // Mencari posisi komponen di dalam array
+  const index = data.findIndex((item) => item.id === idDihapus);
+
+  // Kasus tepi: ID tidak ditemukan
+  if (index === -1) {
+    console.log("Data dengan ID '" + idDihapus + "' tidak ditemukan.");
+    return;
+  }
+
+  // Meminta konfirmasi penghapusan (Y/N), diulang sampai jawaban valid
+  const target = data[index] as KomponenNilai;
+  let jawaban = "";
+  while (jawaban !== "Y" && jawaban !== "N") {
+    jawaban = readlineSync
+      .question("Yakin menghapus " + target.id + " (" + target.nama + ")? (Y/N): ")
+      .trim()
+      .toUpperCase();
+    if (jawaban !== "Y" && jawaban !== "N") {
+      console.log("Jawaban tidak valid. Ketik Y atau N.");
+    }
+  }
+
+  if (jawaban === "N") {
+    console.log("Penghapusan dibatalkan.");
+    return;
+  }
+
+  // Menghapus 1 data pada posisi index, sisa array otomatis rapat
+  data.splice(index, 1);
+  console.log("\nKomponen " + target.id + " (" + target.nama + ") berhasil dihapus.");
+  console.log("Total bobot saat ini: " + hitungTotalBobot(data).toFixed(2) + "%");
+  if (data.length > 0 && Math.abs(hitungTotalBobot(data) - 100) > 0.000001) {
+    console.log("Perhatian: total bobot tidak lagi 100%. Perbarui bobot komponen lain.");
+  }
+} 
 function menuUtama(data: KomponenNilai[]): void {
   let berjalan = true;
   while (berjalan) {
@@ -307,7 +363,7 @@ function menuUtama(data: KomponenNilai[]): void {
 
       // Menu 4: Hapus Komponen Penilaian
       case "4":
-        console.log("Fitur Hapus Komponen Penilaian belum tersedia.");
+        hapusKomponen(data);
         break;
 
       // Menu 5: Cari Komponen Penilaian
