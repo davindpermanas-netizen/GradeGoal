@@ -262,7 +262,6 @@ function lihatData(data: KomponenNilai[]): void {
 
     // Menampilkan hasil perhitungan terbaru
     console.log("\n========== HASIL PERHITUNGAN ==========");
-
     console.log("TKN (Total Kontribusi Nilai) : " + tkn.toFixed(2));
     console.log("Sisa bobot                   : " + sisaBobot.toFixed(2) + "%");
     if (nb === null) {
@@ -277,51 +276,115 @@ function lihatData(data: KomponenNilai[]): void {
   // Menunggu pengguna menekan Enter untuk kembali ke menu utama
   readlineSync.question("\nTekan Enter untuk kembali ke menu utama...");
 }
-// Menu 4 (Delete): menghapus komponen berdasarkan ID dengan konfirmasi Y/N
-function hapusKomponen(data: KomponenNilai[]): void {
-  console.log("\n========== HAPUS KOMPONEN PENILAIAN ==========");
-  
+
+// Menu 3 (Update): memperbarui nama, bobot, atau nilai komponen berdasarkan ID
+function perbaruiKomponen(data: KomponenNilai[]): void {
+  console.log("\n========== PERBARUI KOMPONEN PENILAIAN ==========");
+
   // Kasus tepi: data masih kosong
   if (data.length === 0) {
-    console.log("Data komponen kosong. Tidak ada yang dapat dihapus.");
+    console.log("Data komponen kosong. Tidak ada yang dapat diperbarui.");
     return;
   }
 
   // Menampilkan daftar komponen yang tersedia
   console.log("\nDaftar komponen:");
   for (const item of data) {
-    console.log(item.id + ". " + item.nama + " (Bobot: " + item.bobot + "%)");
+    let teksNilai = "Belum dinilai";
+    if (item.nilai !== null) {
+      teksNilai = String(item.nilai);
+    }
+    console.log(
+      item.id + ". " + item.nama + " (Bobot: " + item.bobot + "%, Nilai: " + teksNilai + ")",
+    );
   }
 
-  // Meminta ID komponen yang ingin dihapus
-  const idDihapus = readlineSync
-    .question("\nMasukkan ID komponen yang ingin dihapus: ")
-    .trim()
+  // Input ID komponen yang ingin diubah
+  const idDiubah = readlineSync
+    .question("\nMasukkan ID komponen yang ingin diubah: ")
     .toUpperCase();
 
-  // Mencari posisi komponen di dalam array
-  const index = data.findIndex((item) => item.id === idDihapus);
+  // Sistem mencari ID komponen
+  const dipilih = cariKomponenById(data, idDiubah);
 
-  // Kasus tepi: ID tidak ditemukan
-  if (index === -1) {
-    console.log("Data dengan ID '" + idDihapus + "' tidak ditemukan.");
+  // ID ditemukan? Tidak: tampilkan pesan data tidak ditemukan
+  if (dipilih === null) {
+    console.log("Data dengan ID '" + idDiubah + "' tidak ditemukan.");
     return;
   }
 
-  // Meminta konfirmasi penghapusan (Y/N), diulang sampai jawaban valid
-  const target = data[index] as KomponenNilai;
-  let jawaban = "";
-  while (jawaban !== "Y" && jawaban !== "N") {
-    jawaban = readlineSync
-      .question("Yakin menghapus " + target.id + " (" + target.nama + ")? (Y/N): ")
-      .trim()
-      .toUpperCase();
-    if (jawaban !== "Y" && jawaban !== "N") {
-      console.log("Jawaban tidak valid. Ketik Y atau N.");
+  // Input perubahan nama, bobot, nilai, atau status penilaian
+  console.log("\nKosongkan input jika bagian tersebut tidak ingin diubah.");
+  const inputNama = readlineSync.question("Nama baru (sekarang: " + dipilih.nama + "): ");
+  const inputBobot = readlineSync.question(
+    "Bobot baru dalam % (sekarang: " + dipilih.bobot + "): ",
+  );
+  const inputNilai = readlineSync.question(
+    "Nilai baru 0-100 (ketik - untuk mengubah menjadi belum dinilai): ",
+  );
+
+  // Kasus tepi: tidak ada bagian yang diubah
+  if (inputNama === "" && inputBobot === "" && inputNilai === "") {
+    console.log("\nTidak ada perubahan yang dilakukan.");
+    return;
+  }
+
+  // Validasi input
+  let inputValid = true;
+
+  // Memeriksa bobot baru
+  let bobotBaru = dipilih.bobot;
+  if (inputBobot !== "") {
+    bobotBaru = Number(inputBobot);
+    if (isNaN(bobotBaru) || bobotBaru <= 0 || bobotBaru > 100) {
+      inputValid = false;
     }
   }
 
-// Menu 4 (Delete): menghapus komponen berdasarkan ID dengan konfirmasi Y/N
+  // Memeriksa nilai baru atau status penilaian
+  let nilaiBaru = dipilih.nilai;
+  if (inputNilai === "-") {
+    nilaiBaru = null;
+  } else if (inputNilai !== "") {
+    const angkaNilai = Number(inputNilai);
+    if (isNaN(angkaNilai) || angkaNilai < 0 || angkaNilai > 100) {
+      inputValid = false;
+    } else {
+      nilaiBaru = angkaNilai;
+    }
+  }
+
+  // Tidak valid: tampilkan pesan input tidak valid (data tidak diubah)
+  if (!inputValid) {
+    console.log("\nInput tidak valid. Bobot harus 1-100 dan nilai harus 0-100 atau -.");
+    console.log("Data tidak diubah.");
+    return;
+  }
+
+  // Simpan perubahan (perbarui data dalam array)
+  if (inputNama !== "") {
+    dipilih.nama = inputNama;
+  }
+  dipilih.bobot = bobotBaru;
+  dipilih.nilai = nilaiBaru;
+
+  // Tampilkan pesan data berhasil diperbarui
+  console.log("\nData berhasil diperbarui!");
+  console.log("ID Komponen : " + dipilih.id);
+  console.log("Nama        : " + dipilih.nama);
+  console.log("Bobot       : " + dipilih.bobot + "%");
+  if (dipilih.nilai === null) {
+    console.log("Nilai       : Belum dinilai");
+  } else {
+    console.log("Nilai       : " + dipilih.nilai);
+  }
+  console.log("Total bobot saat ini: " + hitungTotalBobot(data).toFixed(2) + "%");
+  if (Math.abs(hitungTotalBobot(data) - 100) > 0.000001) {
+    console.log("Perhatian: total bobot tidak lagi 100%. Perbarui bobot komponen lain.");
+  }
+}
+
+// Menu 4 (Delete): menghapus komponen berdasarkan ID
 function hapusKomponen(data: KomponenNilai[]): void {
   console.log("\n========== HAPUS KOMPONEN PENILAIAN ==========");
 
@@ -346,7 +409,7 @@ function hapusKomponen(data: KomponenNilai[]): void {
   // Mencari posisi komponen di dalam array
   const index = data.findIndex((item) => item.id === idDihapus);
 
-  // Kasus tepi: ID tidak ditemukan
+  // Jika ID tidak ditemukan
   if (index === -1) {
     console.log("Data dengan ID '" + idDihapus + "' tidak ditemukan.");
     return;
@@ -475,7 +538,7 @@ function menuUtama(data: KomponenNilai[]): void {
 
       // Menu 3: Perbarui Komponen Penilaian
       case "3":
-        console.log("Fitur Perbarui Komponen Penilaian belum tersedia.");
+        perbaruiKomponen(data);
         break;
 
       // Menu 4: Hapus Komponen Penilaian
