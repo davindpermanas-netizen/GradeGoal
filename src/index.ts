@@ -87,6 +87,7 @@ function inputTarget(): number {
   }
 }
 
+// Menu 1 (Create): menambah komponen penilaian baru
 function tambahKomponen(data: KomponenNilai[]): void {
   // Memeriksa jumlah maksimal komponen
   if (data.length >= 20) {
@@ -96,92 +97,58 @@ function tambahKomponen(data: KomponenNilai[]): void {
 
   console.log("\n========== TAMBAH KOMPONEN PENILAIAN ==========");
 
-  // Meminta nama komponen baru
-  let nama = "";
-  while (nama === "") {
-    nama = readlineSync.question("Nama komponen baru: ");
-    if (nama === "") {
-      console.log("Nama komponen tidak boleh kosong.");
-    }
+  // Input nama komponen, bobot, serta nilai/status penilaian
+  const nama = readlineSync.question("Nama komponen baru: ").trim();
+  const inputBobot = readlineSync.question("Bobot komponen (%): ").trim();
+  const inputNilai = readlineSync
+    .question("Nilai (0-100, kosongkan jika belum dinilai): ")
+    .trim();
+
+  // Input valid?
+  let inputValid = true;
+
+  // Nama tidak boleh kosong
+  if (nama === "") {
+    inputValid = false;
   }
 
-  // Menampilkan daftar komponen yang tersedia
-  console.log("\nDaftar komponen:");
-  for (const item of data) {
-    console.log(item.id + ". " + item.nama + " (Bobot: " + item.bobot + "%)");
+  // Bobot harus angka lebih dari 0 dan maksimal 100
+  const bobot = Number(inputBobot);
+  if (inputBobot === "" || isNaN(bobot) || bobot <= 0 || bobot > 100) {
+    inputValid = false;
   }
 
-  // Memilih komponen yang bobotnya akan dikurangi
-  let komponenDipilih: KomponenNilai | null = null;
-  while (komponenDipilih === null) {
-    const idDipilih = readlineSync
-      .question("\nPilih ID komponen yang bobotnya dikurangi: ")
-      .toUpperCase();
-
-    // Mencari komponen berdasarkan ID
-    komponenDipilih = cariKomponenById(data, idDipilih);
-
-    if (komponenDipilih === null) {
-      console.log("ID tidak ditemukan. Silakan pilih kembali.");
-    }
-  }
-
-  // Meminta jumlah bobot yang akan dialihkan
-  let bobot = 0;
-  while (true) {
-    const inputBobot = readlineSync.question("Bobot yang dialihkan (%): ");
-    const nilaiBobot = Number(inputBobot);
-    if (
-      inputBobot === "" ||
-      isNaN(nilaiBobot) ||
-      nilaiBobot <= 0 ||
-      nilaiBobot >= komponenDipilih.bobot
-    ) {
-      console.log(
-        "Bobot harus lebih dari 0 dan kurang dari " + komponenDipilih.bobot + "%.",
-      );
-    } else {
-      bobot = nilaiBobot;
-      break;
-    }
-  }
-
-  // Meminta nilai komponen baru
+  // Nilai boleh kosong (belum dinilai), jika diisi harus angka 0-100
   let nilai: number | null = null;
-  while (true) {
-    const inputNilai = readlineSync.question(
-      "Nilai (0-100, kosongkan jika belum dinilai): ",
-    );
-    if (inputNilai === "") {
-      nilai = null;
-      break;
+  if (inputNilai !== "") {
+    const angkaNilai = Number(inputNilai);
+    if (isNaN(angkaNilai) || angkaNilai < 0 || angkaNilai > 100) {
+      inputValid = false;
+    } else {
+      nilai = angkaNilai;
     }
-    const nilaiInput = Number(inputNilai);
-    if (!isNaN(nilaiInput) && nilaiInput >= 0 && nilaiInput <= 100) {
-      nilai = nilaiInput;
-      break;
-    }
-    console.log("Nilai harus berupa angka 0-100 atau dikosongkan.");
   }
 
-  // Mengurangi bobot komponen lama
-  komponenDipilih.bobot = komponenDipilih.bobot - bobot;
+  // Tidak: tampilkan pesan input tidak valid, lalu kembali ke menu utama
+  if (!inputValid) {
+    console.log("\nInput tidak valid. Nama tidak boleh kosong, bobot harus 1-100,");
+    console.log("dan nilai harus 0-100 atau dikosongkan. Data tidak ditambahkan.");
+    return;
+  }
 
-  // Membuat ID dan data komponen baru secara otomatis
+  // Ya: sistem membuat ID otomatis dan menyimpan data ke array
   const dataBaru: KomponenNilai = {
     id: "GG" + nomorId,
     nama: nama,
     bobot: bobot,
     nilai: nilai,
   };
-
-  // Menyimpan komponen baru ke dalam array
   data.push(dataBaru);
 
   // Menambah nomor ID untuk komponen berikutnya
   nomorId++;
 
-  // Menampilkan informasi komponen yang berhasil ditambahkan
+  // Tampilkan pesan data berhasil ditambahkan
   console.log("\nKomponen berhasil ditambahkan!");
   console.log("ID Komponen : " + dataBaru.id);
   console.log("Nama        : " + dataBaru.nama);
@@ -191,8 +158,10 @@ function tambahKomponen(data: KomponenNilai[]): void {
   } else {
     console.log("Nilai       : " + dataBaru.nilai);
   }
-  console.log("Bobot baru " + komponenDipilih.nama + ": " + komponenDipilih.bobot + "%");
   console.log("Total bobot saat ini: " + hitungTotalBobot(data).toFixed(2) + "%");
+  if (Math.abs(hitungTotalBobot(data) - 100) > 0.000001) {
+    console.log("Perhatian: total bobot tidak lagi 100%. Perbarui bobot komponen lain.");
+  }
 }
 
 // Menu 2 (Read): menampilkan data komponen dan hasil perhitungan terbaru
