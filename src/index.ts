@@ -262,7 +262,7 @@ function lihatData(data: KomponenNilai[]): void {
 
     // Menampilkan hasil perhitungan terbaru
     console.log("\n========== HASIL PERHITUNGAN ==========");
-     
+
     console.log("TKN (Total Kontribusi Nilai) : " + tkn.toFixed(2));
     console.log("Sisa bobot                   : " + sisaBobot.toFixed(2) + "%");
     if (nb === null) {
@@ -275,6 +275,136 @@ function lihatData(data: KomponenNilai[]): void {
   }
 
   // Menunggu pengguna menekan Enter untuk kembali ke menu utama
+  readlineSync.question("\nTekan Enter untuk kembali ke menu utama...");
+}
+
+// Menu 4 (Delete): menghapus komponen berdasarkan ID dengan konfirmasi Y/N
+function hapusKomponen(data: KomponenNilai[]): void {
+  console.log("\n========== HAPUS KOMPONEN PENILAIAN ==========");
+
+  // Kasus tepi: data masih kosong
+  if (data.length === 0) {
+    console.log("Data komponen kosong. Tidak ada yang dapat dihapus.");
+    return;
+  }
+
+  // Menampilkan daftar komponen yang tersedia
+  console.log("\nDaftar komponen:");
+  for (const item of data) {
+    console.log(item.id + ". " + item.nama + " (Bobot: " + item.bobot + "%)");
+  }
+
+  // Meminta ID komponen yang ingin dihapus
+  const idDihapus = readlineSync
+    .question("\nMasukkan ID komponen yang ingin dihapus: ")
+    .trim()
+    .toUpperCase();
+
+  // Mencari posisi komponen di dalam array
+  const index = data.findIndex((item) => item.id === idDihapus);
+
+  // Kasus tepi: ID tidak ditemukan
+  if (index === -1) {
+    console.log("Data dengan ID '" + idDihapus + "' tidak ditemukan.");
+    return;
+  }
+
+  // Meminta konfirmasi penghapusan (Y/N), diulang sampai jawaban valid
+  const target = data[index] as KomponenNilai;
+  let jawaban = "";
+  while (jawaban !== "Y" && jawaban !== "N") {
+    jawaban = readlineSync
+      .question("Yakin menghapus " + target.id + " (" + target.nama + ")? (Y/N): ")
+      .trim()
+      .toUpperCase();
+    if (jawaban !== "Y" && jawaban !== "N") {
+      console.log("Jawaban tidak valid. Ketik Y atau N.");
+    }
+  }
+
+  if (jawaban === "N") {
+    console.log("Penghapusan dibatalkan.");
+    return;
+  }
+
+  // Menghapus 1 data pada posisi index, sisa array otomatis rapat
+  data.splice(index, 1);
+  console.log("\nKomponen " + target.id + " (" + target.nama + ") berhasil dihapus.");
+  console.log("Total bobot saat ini: " + hitungTotalBobot(data).toFixed(2) + "%");
+  if (data.length > 0 && Math.abs(hitungTotalBobot(data) - 100) > 0.000001) {
+    console.log("Perhatian: total bobot tidak lagi 100%. Perbarui bobot komponen lain.");
+  }
+}
+
+// Menu 5 (Search): mencari komponen berdasarkan nama/ID dan filter status penilaian
+function cariKomponen(data: KomponenNilai[]): void {
+  console.log("\n========== CARI KOMPONEN PENILAIAN ==========");
+
+  // Input kata kunci pencarian (tidak boleh kosong)
+  let kataKunci = "";
+  while (kataKunci === "") {
+    kataKunci = readlineSync
+      .question("Masukkan kata kunci (nama/ID komponen): ")
+      .trim()
+      .toLowerCase();
+    if (kataKunci === "") {
+      console.log("Kata kunci tidak boleh kosong.");
+    }
+  }
+
+  // Pilih filter tambahan (status penilaian)
+  console.log("\nFilter status penilaian:");
+  console.log("1. Semua");
+  console.log("2. Sudah dinilai");
+  console.log("3. Belum dinilai");
+  let filter = "";
+  while (filter !== "1" && filter !== "2" && filter !== "3") {
+    filter = readlineSync.question("Pilih filter (1-3): ").trim();
+    if (filter !== "1" && filter !== "2" && filter !== "3") {
+      console.log("Pilihan tidak valid. Masukkan angka 1-3.");
+    }
+  }
+
+  // Sistem mencari data berdasarkan nama/ID dan filter status penilaian
+  const hasil: KomponenNilai[] = [];
+  for (const item of data) {
+    const cocokKataKunci =
+      item.nama.toLowerCase().includes(kataKunci) ||
+      item.id.toLowerCase().includes(kataKunci);
+
+    let cocokFilter = true;
+    if (filter === "2") {
+      cocokFilter = item.nilai !== null;
+    } else if (filter === "3") {
+      cocokFilter = item.nilai === null;
+    }
+
+    if (cocokKataKunci && cocokFilter) {
+      hasil.push(item);
+    }
+  }
+
+  // Data ditemukan?
+  if (hasil.length === 0) {
+    // Tidak: tampilkan pesan data tidak ditemukan
+    console.log("\nData tidak ditemukan.");
+  } else {
+    // Ya: tampilkan hasil pencarian
+    console.log("\nDitemukan " + hasil.length + " komponen:");
+    console.log("-------------------------------------------------");
+    console.log("ID".padEnd(7) + "Nama".padEnd(22) + "Bobot".padEnd(10) + "Nilai");
+    console.log("-------------------------------------------------");
+    for (const item of hasil) {
+      const teksBobot = item.bobot + "%";
+      const teksNilai = item.nilai === null ? "Belum dinilai" : String(item.nilai);
+      console.log(
+        item.id.padEnd(7) + item.nama.padEnd(22) + teksBobot.padEnd(10) + teksNilai,
+      );
+    }
+    console.log("-------------------------------------------------");
+  }
+
+  // Pengguna menekan Enter untuk kembali ke menu utama
   readlineSync.question("\nTekan Enter untuk kembali ke menu utama...");
 }
 
@@ -307,12 +437,12 @@ function menuUtama(data: KomponenNilai[]): void {
 
       // Menu 4: Hapus Komponen Penilaian
       case "4":
-        console.log("Fitur Hapus Komponen Penilaian belum tersedia.");
+        hapusKomponen(data);
         break;
 
       // Menu 5: Cari Komponen Penilaian
       case "5":
-        console.log("Fitur Cari Komponen Penilaian belum tersedia.");
+        cariKomponen(data);
         break;
 
       // Menu 6: Keluar
@@ -429,4 +559,5 @@ function main(): void {
   // Berpindah ke menu utama
   menuUtama(komponen);
 }
+
 main();
