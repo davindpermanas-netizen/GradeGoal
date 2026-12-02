@@ -26,6 +26,45 @@ function hitungTotalBobot(data: KomponenNilai[]): number {
   return total;
 }
 
+// Menghitung Total Kontribusi Nilai (TKN) dari komponen yang sudah dinilai
+function hitungTKN(data: KomponenNilai[]): number {
+  let tkn = 0;
+  for (const item of data) {
+    if (item.nilai !== null) {
+      tkn += (item.nilai * item.bobot) / 100;
+    }
+  }
+  return tkn;
+}
+
+// Menghitung sisa bobot (total bobot komponen yang belum dinilai)
+function hitungSisaBobot(data: KomponenNilai[]): number {
+  let sisa = 0;
+  for (const item of data) {
+    if (item.nilai === null) {
+      sisa += item.bobot;
+    }
+  }
+  return sisa;
+}
+
+// Menghitung Nilai yang Dibutuhkan (NB) pada komponen yang belum dinilai
+function hitungNB(target: number, tkn: number, sisaBobot: number): number {
+  return (target - tkn) / (sisaBobot / 100);
+}
+
+// Menentukan kategori peluang berdasarkan NB
+function tentukanKategori(nb: number): string {
+  if (nb <= 50) {
+    return "RENDAH";
+  } else if (nb <= 75) {
+    return "SEDANG";
+  } else if (nb <= 100) {
+    return "TINGGI";
+  }
+  return "MUSTAHIL";
+}
+
 // Mencari komponen berdasarkan ID (mengembalikan null jika tidak ada)
 function cariKomponenById(data: KomponenNilai[], id: string): KomponenNilai | null {
   for (const item of data) {
@@ -156,6 +195,325 @@ function tambahKomponen(data: KomponenNilai[]): void {
   console.log("Total bobot saat ini: " + hitungTotalBobot(data).toFixed(2) + "%");
 }
 
+// Menu 2 (Read): menampilkan data komponen dan hasil perhitungan terbaru
+function lihatData(data: KomponenNilai[]): void {
+  console.log("\n====== DATA KOMPONEN DAN HASIL PERHITUNGAN ======");
+
+  // Menampilkan seluruh data komponen yang tersimpan
+  console.log("\nTarget nilai akhir: " + targetInput);
+  console.log("-------------------------------------------------");
+  console.log("ID".padEnd(7) + "Nama".padEnd(22) + "Bobot".padEnd(10) + "Nilai");
+  console.log("-------------------------------------------------");
+  for (const item of data) {
+    const teksBobot = item.bobot + "%";
+    const teksNilai = item.nilai === null ? "Belum dinilai" : String(item.nilai);
+    console.log(
+      item.id.padEnd(7) + item.nama.padEnd(22) + teksBobot.padEnd(10) + teksNilai,
+    );
+  }
+  console.log("-------------------------------------------------");
+
+  // Menghitung ulang TKN, total bobot, dan sisa bobot berdasarkan data terbaru
+  const tkn = hitungTKN(data);
+  const totalBobot = hitungTotalBobot(data);
+  const sisaBobot = hitungSisaBobot(data);
+
+  // Memeriksa apakah data tersedia dan valid
+  const dataTersedia = data.length > 0;
+  const bobotValid = Math.abs(totalBobot - 100) < 0.000001;
+
+  if (!dataTersedia || !bobotValid) {
+    // Menampilkan keterangan sesuai kondisi
+    if (!dataTersedia) {
+      console.log("\nData komponen kosong. Tambahkan komponen terlebih dahulu.");
+    } else {
+      console.log(
+        "\nTotal bobot saat ini " +
+          totalBobot.toFixed(2) +
+          "%, seharusnya 100%. Perhitungan tidak dapat dilakukan.",
+      );
+    }
+  } else {
+    let nb: number | null = null;
+    let status = "";
+    let peluang = "";
+
+    if (sisaBobot > 0) {
+      // Masih ada komponen yang belum dinilai: hitung NB
+      nb = hitungNB(targetInput, tkn, sisaBobot);
+
+      if (tkn >= targetInput) {
+        status = "Target sudah tercapai";
+        peluang = "SUKSES";
+      } else {
+        status = "Target belum tercapai";
+        peluang = tentukanKategori(nb);
+      }
+    } else {
+      // Semua komponen sudah dinilai: sisa bobot = 0, NB tidak dihitung
+      if (tkn >= targetInput) {
+        status = "Target sudah tercapai";
+        peluang = "SUKSES";
+      } else {
+        status = "Target tidak dapat tercapai";
+        peluang = "MUSTAHIL";
+      }
+    }
+
+    // Menampilkan hasil perhitungan terbaru
+    console.log("\n========== HASIL PERHITUNGAN ==========");
+    console.log("TKN (Total Kontribusi Nilai) : " + tkn.toFixed(2));
+    console.log("Sisa bobot                   : " + sisaBobot.toFixed(2) + "%");
+    if (nb === null) {
+      console.log("NB (Nilai yang Dibutuhkan)   : Tidak dihitung");
+    } else {
+      console.log("NB (Nilai yang Dibutuhkan)   : " + nb.toFixed(2));
+    }
+    console.log("Status target                : " + status);
+    console.log("Peluang                      : " + peluang);
+  }
+
+  // Menunggu pengguna menekan Enter untuk kembali ke menu utama
+  readlineSync.question("\nTekan Enter untuk kembali ke menu utama...");
+}
+
+// Menu 3 (Update): memperbarui nama, bobot, atau nilai komponen berdasarkan ID
+function perbaruiKomponen(data: KomponenNilai[]): void {
+  console.log("\n========== PERBARUI KOMPONEN PENILAIAN ==========");
+
+  // Kasus tepi: data masih kosong
+  if (data.length === 0) {
+    console.log("Data komponen kosong. Tidak ada yang dapat diperbarui.");
+    return;
+  }
+
+  // Menampilkan daftar komponen yang tersedia
+  console.log("\nDaftar komponen:");
+  for (const item of data) {
+    let teksNilai = "Belum dinilai";
+    if (item.nilai !== null) {
+      teksNilai = String(item.nilai);
+    }
+    console.log(
+      item.id + ". " + item.nama + " (Bobot: " + item.bobot + "%, Nilai: " + teksNilai + ")",
+    );
+  }
+
+  // Input ID komponen yang ingin diubah
+  const idDiubah = readlineSync
+    .question("\nMasukkan ID komponen yang ingin diubah: ")
+    .toUpperCase();
+
+  // Sistem mencari ID komponen
+  const dipilih = cariKomponenById(data, idDiubah);
+
+  // ID ditemukan? Tidak: tampilkan pesan data tidak ditemukan
+  if (dipilih === null) {
+    console.log("Data dengan ID '" + idDiubah + "' tidak ditemukan.");
+    return;
+  }
+
+  // Input perubahan nama, bobot, nilai, atau status penilaian
+  console.log("\nKosongkan input jika bagian tersebut tidak ingin diubah.");
+  const inputNama = readlineSync.question("Nama baru (sekarang: " + dipilih.nama + "): ");
+  const inputBobot = readlineSync.question(
+    "Bobot baru dalam % (sekarang: " + dipilih.bobot + "): ",
+  );
+  const inputNilai = readlineSync.question(
+    "Nilai baru 0-100 (ketik - untuk mengubah menjadi belum dinilai): ",
+  );
+
+  // Kasus tepi: tidak ada bagian yang diubah
+  if (inputNama === "" && inputBobot === "" && inputNilai === "") {
+    console.log("\nTidak ada perubahan yang dilakukan.");
+    return;
+  }
+
+  // Validasi input
+  let inputValid = true;
+
+  // Memeriksa bobot baru
+  let bobotBaru = dipilih.bobot;
+  if (inputBobot !== "") {
+    bobotBaru = Number(inputBobot);
+    if (isNaN(bobotBaru) || bobotBaru <= 0 || bobotBaru > 100) {
+      inputValid = false;
+    }
+  }
+
+  // Memeriksa nilai baru atau status penilaian
+  let nilaiBaru = dipilih.nilai;
+  if (inputNilai === "-") {
+    nilaiBaru = null;
+  } else if (inputNilai !== "") {
+    const angkaNilai = Number(inputNilai);
+    if (isNaN(angkaNilai) || angkaNilai < 0 || angkaNilai > 100) {
+      inputValid = false;
+    } else {
+      nilaiBaru = angkaNilai;
+    }
+  }
+
+  // Tidak valid: tampilkan pesan input tidak valid (data tidak diubah)
+  if (!inputValid) {
+    console.log("\nInput tidak valid. Bobot harus 1-100 dan nilai harus 0-100 atau -.");
+    console.log("Data tidak diubah.");
+    return;
+  }
+
+  // Simpan perubahan (perbarui data dalam array)
+  if (inputNama !== "") {
+    dipilih.nama = inputNama;
+  }
+  dipilih.bobot = bobotBaru;
+  dipilih.nilai = nilaiBaru;
+
+  // Tampilkan pesan data berhasil diperbarui
+  console.log("\nData berhasil diperbarui!");
+  console.log("ID Komponen : " + dipilih.id);
+  console.log("Nama        : " + dipilih.nama);
+  console.log("Bobot       : " + dipilih.bobot + "%");
+  if (dipilih.nilai === null) {
+    console.log("Nilai       : Belum dinilai");
+  } else {
+    console.log("Nilai       : " + dipilih.nilai);
+  }
+  console.log("Total bobot saat ini: " + hitungTotalBobot(data).toFixed(2) + "%");
+  if (Math.abs(hitungTotalBobot(data) - 100) > 0.000001) {
+    console.log("Perhatian: total bobot tidak lagi 100%. Perbarui bobot komponen lain.");
+  }
+}
+
+// Menu 4 (Delete): menghapus komponen berdasarkan ID
+function hapusKomponen(data: KomponenNilai[]): void {
+  console.log("\n========== HAPUS KOMPONEN PENILAIAN ==========");
+
+  // Kasus tepi: data masih kosong
+  if (data.length === 0) {
+    console.log("Data komponen kosong. Tidak ada yang dapat dihapus.");
+    return;
+  }
+
+  // Menampilkan daftar komponen yang tersedia
+  console.log("\nDaftar komponen:");
+  for (const item of data) {
+    console.log(item.id + ". " + item.nama + " (Bobot: " + item.bobot + "%)");
+  }
+
+  // Meminta ID komponen yang ingin dihapus
+  const idDihapus = readlineSync
+    .question("\nMasukkan ID komponen yang ingin dihapus: ")
+    .trim()
+    .toUpperCase();
+
+  // Mencari posisi komponen di dalam array
+  const index = data.findIndex((item) => item.id === idDihapus);
+
+  // Jika ID tidak ditemukan
+  if (index === -1) {
+    console.log("Data dengan ID '" + idDihapus + "' tidak ditemukan.");
+    return;
+  }
+
+  // Meminta konfirmasi penghapusan (Y/N), diulang sampai jawaban valid
+  const target = data[index] as KomponenNilai;
+  let jawaban = "";
+  while (jawaban !== "Y" && jawaban !== "N") {
+    jawaban = readlineSync
+      .question("Yakin menghapus " + target.id + " (" + target.nama + ")? (Y/N): ")
+      .trim()
+      .toUpperCase();
+    if (jawaban !== "Y" && jawaban !== "N") {
+      console.log("Jawaban tidak valid. Ketik Y atau N.");
+    }
+  }
+
+  if (jawaban === "N") {
+    console.log("Penghapusan dibatalkan.");
+    return;
+  }
+
+  // Menghapus 1 data pada posisi index, sisa array otomatis rapat
+  data.splice(index, 1);
+  console.log("\nKomponen " + target.id + " (" + target.nama + ") berhasil dihapus.");
+  console.log("Total bobot saat ini: " + hitungTotalBobot(data).toFixed(2) + "%");
+  if (data.length > 0 && Math.abs(hitungTotalBobot(data) - 100) > 0.000001) {
+    console.log("Perhatian: total bobot tidak lagi 100%. Perbarui bobot komponen lain.");
+  }
+}
+
+// Menu 5 (Search): mencari komponen berdasarkan nama/ID dan filter status penilaian
+function cariKomponen(data: KomponenNilai[]): void {
+  console.log("\n========== CARI KOMPONEN PENILAIAN ==========");
+
+  // Input kata kunci pencarian (tidak boleh kosong)
+  let kataKunci = "";
+  while (kataKunci === "") {
+    kataKunci = readlineSync
+      .question("Masukkan kata kunci (nama/ID komponen): ")
+      .trim()
+      .toLowerCase();
+    if (kataKunci === "") {
+      console.log("Kata kunci tidak boleh kosong.");
+    }
+  }
+
+  // Pilih filter tambahan (status penilaian)
+  console.log("\nFilter status penilaian:");
+  console.log("1. Semua");
+  console.log("2. Sudah dinilai");
+  console.log("3. Belum dinilai");
+  let filter = "";
+  while (filter !== "1" && filter !== "2" && filter !== "3") {
+    filter = readlineSync.question("Pilih filter (1-3): ").trim();
+    if (filter !== "1" && filter !== "2" && filter !== "3") {
+      console.log("Pilihan tidak valid. Masukkan angka 1-3.");
+    }
+  }
+
+  // Sistem mencari data berdasarkan nama/ID dan filter status penilaian
+  const hasil: KomponenNilai[] = [];
+  for (const item of data) {
+    const cocokKataKunci =
+      item.nama.toLowerCase().includes(kataKunci) ||
+      item.id.toLowerCase().includes(kataKunci);
+
+    let cocokFilter = true;
+    if (filter === "2") {
+      cocokFilter = item.nilai !== null;
+    } else if (filter === "3") {
+      cocokFilter = item.nilai === null;
+    }
+
+    if (cocokKataKunci && cocokFilter) {
+      hasil.push(item);
+    }
+  }
+
+  // Data ditemukan?
+  if (hasil.length === 0) {
+    // Tidak: tampilkan pesan data tidak ditemukan
+    console.log("\nData tidak ditemukan.");
+  } else {
+    // Ya: tampilkan hasil pencarian
+    console.log("\nDitemukan " + hasil.length + " komponen:");
+    console.log("-------------------------------------------------");
+    console.log("ID".padEnd(7) + "Nama".padEnd(22) + "Bobot".padEnd(10) + "Nilai");
+    console.log("-------------------------------------------------");
+    for (const item of hasil) {
+      const teksBobot = item.bobot + "%";
+      const teksNilai = item.nilai === null ? "Belum dinilai" : String(item.nilai);
+      console.log(
+        item.id.padEnd(7) + item.nama.padEnd(22) + teksBobot.padEnd(10) + teksNilai,
+      );
+    }
+    console.log("-------------------------------------------------");
+  }
+
+  // Pengguna menekan Enter untuk kembali ke menu utama
+  readlineSync.question("\nTekan Enter untuk kembali ke menu utama...");
+}
+
 function menuUtama(data: KomponenNilai[]): void {
   let berjalan = true;
   while (berjalan) {
@@ -168,32 +526,32 @@ function menuUtama(data: KomponenNilai[]): void {
     console.log("6. Keluar");
     const pilihan = readlineSync.question("Pilih menu (1-6): ");
     switch (pilihan) {
-      // Menu 1: Create
+      // Menu 1: Tambah Komponen Penilaian
       case "1":
         tambahKomponen(data);
         break;
 
-      // Menu 2: Read
+      // Menu 2: Tampilkan Data dan Hasil Perhitungan
       case "2":
-        console.log("Fitur Lihat Data dan Hasil Perhitungan belum tersedia.");
+        lihatData(data);
         break;
 
-      // Menu 3: Update
+      // Menu 3: Perbarui Komponen Penilaian
       case "3":
-        console.log("Fitur Perbarui Komponen Penilaian belum tersedia.");
+        perbaruiKomponen(data);
         break;
 
-      // Menu 4: Delete
+      // Menu 4: Hapus Komponen Penilaian
       case "4":
-        console.log("Fitur Hapus Komponen Penilaian belum tersedia.");
+        hapusKomponen(data);
         break;
 
-      // Menu 5: Search
+      // Menu 5: Cari Komponen Penilaian
       case "5":
-        console.log("Fitur Cari Komponen Penilaian belum tersedia.");
+        cariKomponen(data);
         break;
 
-      // Menu 6: Exit
+      // Menu 6: Keluar
       case "6":
         console.log("Terima kasih sudah menggunakan GradeGoal ^_^");
         berjalan = false;
@@ -307,4 +665,5 @@ function main(): void {
   // Berpindah ke menu utama
   menuUtama(komponen);
 }
+
 main();
