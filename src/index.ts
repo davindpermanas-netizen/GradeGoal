@@ -634,5 +634,4 @@ function main(): void {
   // Berpindah ke menu utama
   menuUtama(komponen);
 }
-
 main();
